@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Kremetart Ridge WinForm Project/Animal.cs" Link="Animal.cs" />
+    <Compile Include="../Kremetart Ridge WinForm Project/AnimalIdGenerator.cs" Link="AnimalIdGenerator.cs" />
     <Compile Include="../Kremetart Ridge WinForm Project/ClassificationHelper.cs" Link="ClassificationHelper.cs" />
   </ItemGroup>
 </Project>
