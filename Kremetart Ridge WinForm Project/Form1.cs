@@ -21,6 +21,7 @@ namespace Kremetart_Ridge_WinForm_Project
         private Button btnSearch = new Button();
         private Button btnSave = new Button();
         private Button btnClear = new Button();
+        private Button btnAdd = new Button();
 
         private string selectedAnimalId = "";
 
@@ -36,15 +37,32 @@ namespace Kremetart_Ridge_WinForm_Project
             dgvAnimals.ClearSelection();
         }
 
-        // Reads animals from the text file.
+                private static string GetAnimalFilePath()
+        {
+            string directory = Application.LocalUserAppDataPath;
+            Directory.CreateDirectory(directory);
+            string path = Path.Combine(directory, "animals.txt");
+
+            if (!File.Exists(path))
+            {
+                string seedPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "animals.txt");
+                if (File.Exists(seedPath))
+                    File.Copy(seedPath, path);
+                else
+                    File.WriteAllText(path, string.Empty, new UTF8Encoding(false));
+            }
+
+            return path;
+        }
+
+// Reads animals from the text file.
         // Returns false if the file could not be read.
         private bool LoadAnimals(out List<Animal> animals, out int skipped)
         {
             animals = new List<Animal>();
             skipped = 0;
 
-            string path = Path.Combine(
-                Application.StartupPath, "animals.txt");
+            string path = GetAnimalFilePath();
 
             try
             {
@@ -206,6 +224,11 @@ namespace Kremetart_Ridge_WinForm_Project
             btnClear.Location = new Point(260, 520);
             btnClear.Click += btnClear_Click;
 
+            btnAdd.Text = "Add Animal";
+            btnAdd.Location = new Point(380, 520);
+            btnAdd.Size = new Size(100, 30);
+            btnAdd.Click += btnAdd_Click;
+
             Controls.AddRange(new Control[]
             {
                 lblId, txtAnimalId,
@@ -213,7 +236,7 @@ namespace Kremetart_Ridge_WinForm_Project
                 lblSpecies, txtSpecies,
                 lblAge, txtAge,
                 lblScore, txtScore,
-                btnSearch, btnSave, btnClear
+                btnSearch, btnSave, btnClear, btnAdd
             });
 
             ClientSize = new Size(800, 580);
@@ -287,6 +310,73 @@ namespace Kremetart_Ridge_WinForm_Project
                     return;
                 }
             }
+        }
+
+        // Creates a new record with the next available WR-#### identifier.
+        private void btnAdd_Click(object sender, EventArgs e)
+        {
+            if (!string.IsNullOrEmpty(selectedAnimalId))
+            {
+                MessageBox.Show("Clear the current selection before adding a new animal.");
+                return;
+            }
+
+            string name = txtName.Text.Trim();
+            string species = txtSpecies.Text.Trim();
+
+            if (name.Length < 1 || name.Length > 30 || name.Contains("|"))
+            {
+                MessageBox.Show("Animal name must contain 1–30 characters and cannot contain '|'.");
+                txtName.Focus();
+                return;
+            }
+
+            if (species.Length < 1 || species.Length > 30 || species.Contains("|"))
+            {
+                MessageBox.Show("Species must contain 1–30 characters and cannot contain '|'.");
+                txtSpecies.Focus();
+                return;
+            }
+
+            if (!int.TryParse(txtAge.Text, out int age) || age < 0 || age > 100)
+            {
+                MessageBox.Show("Age must be a whole number between 0 and 100.");
+                txtAge.Focus();
+                return;
+            }
+
+            if (!int.TryParse(txtScore.Text, out int score) || score < 0 || score > 100)
+            {
+                MessageBox.Show("Recovery Score must be a whole number between 0 and 100.");
+                txtScore.Focus();
+                return;
+            }
+
+            if (!LoadAnimals(out List<Animal> animals, out int skipped))
+                return;
+
+            string newId;
+            try
+            {
+                newId = AnimalIdGenerator.GetNextId(animals);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message);
+                return;
+            }
+            Animal newAnimal = new Animal(newId, name, species, age, score);
+            var classification = ClassificationHelper.Classify(score);
+            newAnimal.Status = classification.Status;
+            newAnimal.HousingUnit = classification.HousingUnit;
+            animals.Add(newAnimal);
+
+            if (!RewriteAnimals(animals))
+                return;
+
+            MessageBox.Show("Animal " + newId + " added successfully.");
+            ClearFields();
+            RefreshGrid();
         }
 
         // Validates and saves changes to an animal.
@@ -373,8 +463,7 @@ namespace Kremetart_Ridge_WinForm_Project
                 return;
             }
 
-            string path = Path.Combine(
-                Application.StartupPath, "animals.txt");
+            string path = GetAnimalFilePath();
 
             List<string> lines = new List<string>();
 
@@ -428,67 +517,48 @@ namespace Kremetart_Ridge_WinForm_Project
         {
             if (dgvAnimals.SelectedRows.Count == 0)
             {
-                MessageBox.Show("Please select an animal to delete");
+                MessageBox.Show("Please select an animal to delete.");
                 return;
-                
             }
 
             DataGridViewRow selectedRow = dgvAnimals.SelectedRows[0];
-            string animalID = Convert.ToString(selectedRow.Cells[0].Value);
+            string animalId = Convert.ToString(selectedRow.Cells[0].Value);
             string animalName = Convert.ToString(selectedRow.Cells[1].Value);
 
-            DialogResult Answer = MessageBox.Show($"Delete {animalID} ({animalName})? This cannot be undone.", "Confirm Deletion", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            DialogResult answer = MessageBox.Show(
+                $"Delete {animalId} ({animalName})? This cannot be undone.",
+                "Confirm Deletion",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning);
 
-            if ( Answer == DialogResult.No )
+            if (answer != DialogResult.Yes)
+                return;
+
+            if (!LoadAnimals(out List<Animal> animals, out int skipped))
+                return;
+
+            int removed = animals.RemoveAll(
+                animal => string.Equals(animal.AnimalId, animalId, StringComparison.OrdinalIgnoreCase));
+
+            if (removed == 0)
             {
+                MessageBox.Show("Animal not found.");
                 return;
             }
 
-            List<Animal> animals;
-            int skipped;
-
-            if (!LoadAnimals(out animals, out skipped))
-            {
-
-                return;
-            }
-
-            Animal animalToDelete = null;
-            foreach (Animal animal in animals)
-            {
-                if(animal.AnimalId == animalID)
-                {
-                    animalToDelete = animal;
-                    break;
-
-                }
-
-                if (animalToDelete == null)
-                {
-                    MessageBox.Show("Animal not found.");
-                    return;
-                }
-
-                animals.Remove(animalToDelete);
-            }
-            
             if (!RewriteAnimals(animals))
-            {
                 return;
-            }
 
-            if (selectedAnimalId == animalID)
-            {
+            if (string.Equals(selectedAnimalId, animalId, StringComparison.OrdinalIgnoreCase))
                 ClearFields();
-            }
 
             RefreshGrid();
             MessageBox.Show("Animal deleted successfully.");
         }
-        
+
         private bool RewriteAnimals(List<Animal> animals)
         {
-            string path = Path.Combine(Application.StartupPath, "animals.txt");
+            string path = GetAnimalFilePath();
             List<string> lines = new List<string>();
 
             foreach (Animal animal in animals)

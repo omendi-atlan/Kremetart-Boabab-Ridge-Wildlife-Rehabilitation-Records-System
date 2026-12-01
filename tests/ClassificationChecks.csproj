@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Kremetart Ridge WinForm Project/Animal.cs" Link="Animal.cs" />
+    <Compile Include="../Kremetart Ridge WinForm Project/AnimalIdGenerator.cs" Link="AnimalIdGenerator.cs" />
+    <Compile Include="../Kremetart Ridge WinForm Project/ClassificationHelper.cs" Link="ClassificationHelper.cs" />
+  </ItemGroup>
+</Project>
