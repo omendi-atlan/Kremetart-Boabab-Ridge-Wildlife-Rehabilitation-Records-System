@@ -428,67 +428,48 @@ namespace Kremetart_Ridge_WinForm_Project
         {
             if (dgvAnimals.SelectedRows.Count == 0)
             {
-                MessageBox.Show("Please select an animal to delete");
+                MessageBox.Show("Please select an animal to delete.");
                 return;
-                
             }
 
             DataGridViewRow selectedRow = dgvAnimals.SelectedRows[0];
-            string animalID = Convert.ToString(selectedRow.Cells[0].Value);
+            string animalId = Convert.ToString(selectedRow.Cells[0].Value);
             string animalName = Convert.ToString(selectedRow.Cells[1].Value);
 
-            DialogResult Answer = MessageBox.Show($"Delete {animalID} ({animalName})? This cannot be undone.", "Confirm Deletion", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            DialogResult answer = MessageBox.Show(
+                $"Delete {animalId} ({animalName})? This cannot be undone.",
+                "Confirm Deletion",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning);
 
-            if ( Answer == DialogResult.No )
+            if (answer != DialogResult.Yes)
+                return;
+
+            if (!LoadAnimals(out List<Animal> animals, out int skipped))
+                return;
+
+            int removed = animals.RemoveAll(
+                animal => string.Equals(animal.AnimalId, animalId, StringComparison.OrdinalIgnoreCase));
+
+            if (removed == 0)
             {
+                MessageBox.Show("Animal not found.");
                 return;
             }
 
-            List<Animal> animals;
-            int skipped;
-
-            if (!LoadAnimals(out animals, out skipped))
-            {
-
-                return;
-            }
-
-            Animal animalToDelete = null;
-            foreach (Animal animal in animals)
-            {
-                if(animal.AnimalId == animalID)
-                {
-                    animalToDelete = animal;
-                    break;
-
-                }
-
-                if (animalToDelete == null)
-                {
-                    MessageBox.Show("Animal not found.");
-                    return;
-                }
-
-                animals.Remove(animalToDelete);
-            }
-            
             if (!RewriteAnimals(animals))
-            {
                 return;
-            }
 
-            if (selectedAnimalId == animalID)
-            {
+            if (string.Equals(selectedAnimalId, animalId, StringComparison.OrdinalIgnoreCase))
                 ClearFields();
-            }
 
             RefreshGrid();
             MessageBox.Show("Animal deleted successfully.");
         }
-        
+
         private bool RewriteAnimals(List<Animal> animals)
         {
-            string path = Path.Combine(Application.StartupPath, "animals.txt");
+            string path = GetAnimalFilePath();
             List<string> lines = new List<string>();
 
             foreach (Animal animal in animals)
