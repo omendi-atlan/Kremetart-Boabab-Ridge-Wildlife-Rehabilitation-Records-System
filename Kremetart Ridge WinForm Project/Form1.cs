@@ -21,6 +21,7 @@ namespace Kremetart_Ridge_WinForm_Project
         private Button btnSearch = new Button();
         private Button btnSave = new Button();
         private Button btnClear = new Button();
+        private Button btnAdd = new Button();
 
         private string selectedAnimalId = "";
 
@@ -304,6 +305,80 @@ namespace Kremetart_Ridge_WinForm_Project
                     return;
                 }
             }
+        }
+
+        // Creates a new record with the next available WR-#### identifier.
+        private void btnAdd_Click(object sender, EventArgs e)
+        {
+            if (!string.IsNullOrEmpty(selectedAnimalId))
+            {
+                MessageBox.Show("Clear the current selection before adding a new animal.");
+                return;
+            }
+
+            string name = txtName.Text.Trim();
+            string species = txtSpecies.Text.Trim();
+
+            if (name.Length < 1 || name.Length > 30 || name.Contains("|"))
+            {
+                MessageBox.Show("Animal name must contain 1–30 characters and cannot contain '|'.");
+                txtName.Focus();
+                return;
+            }
+
+            if (species.Length < 1 || species.Length > 30 || species.Contains("|"))
+            {
+                MessageBox.Show("Species must contain 1–30 characters and cannot contain '|'.");
+                txtSpecies.Focus();
+                return;
+            }
+
+            if (!int.TryParse(txtAge.Text, out int age) || age < 0 || age > 100)
+            {
+                MessageBox.Show("Age must be a whole number between 0 and 100.");
+                txtAge.Focus();
+                return;
+            }
+
+            if (!int.TryParse(txtScore.Text, out int score) || score < 0 || score > 100)
+            {
+                MessageBox.Show("Recovery Score must be a whole number between 0 and 100.");
+                txtScore.Focus();
+                return;
+            }
+
+            if (!LoadAnimals(out List<Animal> animals, out int skipped))
+                return;
+
+            int highestId = 0;
+            foreach (Animal animal in animals)
+            {
+                if (animal.AnimalId.StartsWith("WR-", StringComparison.OrdinalIgnoreCase) &&
+                    int.TryParse(animal.AnimalId.Substring(3), out int currentId))
+                {
+                    highestId = Math.Max(highestId, currentId);
+                }
+            }
+
+            if (highestId >= 9999)
+            {
+                MessageBox.Show("The animal ID range WR-0001 to WR-9999 has been exhausted.");
+                return;
+            }
+
+            string newId = "WR-" + (highestId + 1).ToString("D4");
+            Animal newAnimal = new Animal(newId, name, species, age, score);
+            var classification = ClassificationHelper.Classify(score);
+            newAnimal.Status = classification.Status;
+            newAnimal.HousingUnit = classification.HousingUnit;
+            animals.Add(newAnimal);
+
+            if (!RewriteAnimals(animals))
+                return;
+
+            MessageBox.Show("Animal " + newId + " added successfully.");
+            ClearFields();
+            RefreshGrid();
         }
 
         // Validates and saves changes to an animal.
