@@ -355,23 +355,16 @@ namespace Kremetart_Ridge_WinForm_Project
             if (!LoadAnimals(out List<Animal> animals, out int skipped))
                 return;
 
-            int highestId = 0;
-            foreach (Animal animal in animals)
+            string newId;
+            try
             {
-                if (animal.AnimalId.StartsWith("WR-", StringComparison.OrdinalIgnoreCase) &&
-                    int.TryParse(animal.AnimalId.Substring(3), out int currentId))
-                {
-                    highestId = Math.Max(highestId, currentId);
-                }
+                newId = AnimalIdGenerator.GetNextId(animals);
             }
-
-            if (highestId >= 9999)
+            catch (InvalidOperationException ex)
             {
-                MessageBox.Show("The animal ID range WR-0001 to WR-9999 has been exhausted.");
+                MessageBox.Show(ex.Message);
                 return;
             }
-
-            string newId = "WR-" + (highestId + 1).ToString("D4");
             Animal newAnimal = new Animal(newId, name, species, age, score);
             var classification = ClassificationHelper.Classify(score);
             newAnimal.Status = classification.Status;
