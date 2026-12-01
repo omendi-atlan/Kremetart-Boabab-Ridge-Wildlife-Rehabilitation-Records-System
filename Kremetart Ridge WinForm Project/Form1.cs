@@ -36,7 +36,25 @@ namespace Kremetart_Ridge_WinForm_Project
             dgvAnimals.ClearSelection();
         }
 
-        // Reads animals from the text file.
+                private static string GetAnimalFilePath()
+        {
+            string directory = Application.LocalUserAppDataPath;
+            Directory.CreateDirectory(directory);
+            string path = Path.Combine(directory, "animals.txt");
+
+            if (!File.Exists(path))
+            {
+                string seedPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "animals.txt");
+                if (File.Exists(seedPath))
+                    File.Copy(seedPath, path);
+                else
+                    File.WriteAllText(path, string.Empty, new UTF8Encoding(false));
+            }
+
+            return path;
+        }
+
+// Reads animals from the text file.
         // Returns false if the file could not be read.
         private bool LoadAnimals(out List<Animal> animals, out int skipped)
         {
