@@ -224,6 +224,11 @@ namespace Kremetart_Ridge_WinForm_Project
             btnClear.Location = new Point(260, 520);
             btnClear.Click += btnClear_Click;
 
+            btnAdd.Text = "Add Animal";
+            btnAdd.Location = new Point(380, 520);
+            btnAdd.Size = new Size(100, 30);
+            btnAdd.Click += btnAdd_Click;
+
             Controls.AddRange(new Control[]
             {
                 lblId, txtAnimalId,
@@ -231,7 +236,7 @@ namespace Kremetart_Ridge_WinForm_Project
                 lblSpecies, txtSpecies,
                 lblAge, txtAge,
                 lblScore, txtScore,
-                btnSearch, btnSave, btnClear
+                btnSearch, btnSave, btnClear, btnAdd
             });
 
             ClientSize = new Size(800, 580);
