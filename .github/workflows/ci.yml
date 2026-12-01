@@ -1,0 +1,24 @@
+name: Windows Forms CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build Windows Forms application
+        run: msbuild "Kremetart Ridge WinForm Project/Kremetart Ridge WinForm Project.csproj" /m /p:Configuration=Release /p:Platform=AnyCPU
+      - name: Test classification boundaries
+        run: dotnet run --project tests/ClassificationChecks.csproj --configuration Release
