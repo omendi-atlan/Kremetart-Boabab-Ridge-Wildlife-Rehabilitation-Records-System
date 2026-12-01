@@ -6,6 +6,7 @@ A Windows Forms desktop application for viewing and maintaining wildlife rehabil
 
 - Load animal records from a pipe-delimited `animals.txt` data file.
 - Display animal ID, name, species, age, recovery score, status and housing unit.
+- Add a new animal with an automatically generated unique `WR-####` identifier.
 - Search for a record by its animal ID.
 - Update an existing record with field validation.
 - Delete a selected record after an explicit confirmation.
