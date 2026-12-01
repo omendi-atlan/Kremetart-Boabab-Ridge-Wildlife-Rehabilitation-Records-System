@@ -43,8 +43,7 @@ namespace Kremetart_Ridge_WinForm_Project
             animals = new List<Animal>();
             skipped = 0;
 
-            string path = Path.Combine(
-                Application.StartupPath, "animals.txt");
+            string path = GetAnimalFilePath();
 
             try
             {
@@ -373,8 +372,7 @@ namespace Kremetart_Ridge_WinForm_Project
                 return;
             }
 
-            string path = Path.Combine(
-                Application.StartupPath, "animals.txt");
+            string path = GetAnimalFilePath();
 
             List<string> lines = new List<string>();
 
