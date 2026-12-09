@@ -2,6 +2,14 @@
 
 A Windows Forms desktop application for viewing and maintaining wildlife rehabilitation records.
 
+## Visual evidence
+
+The screenshot is captured from the actual compiled Windows Forms application running on a Windows CI desktop. The capture workflow builds the .NET Framework application, runs the classification boundary checks, launches the executable and captures its visible window.
+
+![Wildlife Records Windows Forms application](assets/screenshots/wildlife-records-desktop.png)
+
+See [visual evidence provenance and limitations](docs/VISUAL_EVIDENCE.md).
+
 ## Current capabilities
 
 - Load animal records from a pipe-delimited `animals.txt` data file.
