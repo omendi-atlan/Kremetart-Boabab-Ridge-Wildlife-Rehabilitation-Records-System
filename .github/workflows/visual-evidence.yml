@@ -1,0 +1,43 @@
+name: Visual evidence
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: wildlife-visual-evidence-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    if: github.actor != 'github-actions[bot]' && github.ref_name != 'main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          persist-credentials: true
+      - uses: microsoft/setup-msbuild@v2
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build the actual Windows Forms application
+        run: msbuild "Kremetart Ridge WinForm Project/Kremetart Ridge WinForm Project.csproj" /m /p:Configuration=Release /p:Platform=AnyCPU
+      - name: Run classification boundary checks
+        run: dotnet run --project tests/ClassificationChecks.csproj --configuration Release
+      - name: Launch and capture the actual Windows Forms application
+        shell: pwsh
+        run: ./scripts/capture-winforms.ps1
+      - name: Commit evidence to the feature branch
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/screenshots
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "docs: capture wildlife records desktop evidence"
+            git push origin "HEAD:${{ github.head_ref || github.ref_name }}"
+          } else {
+            Write-Host "No screenshot changes to commit."
+          }
